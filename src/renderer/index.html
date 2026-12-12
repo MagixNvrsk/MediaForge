@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MediaForge — пакетный конвертер медиа</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="dropOverlay">Отпустите файлы, чтобы добавить в очередь</div>
+<header class="topbar glass">
+  <div class="brand"><span class="logo">◈</span> MediaForge <span class="ver mono" id="appVer"></span></div>
+  <div class="top-actions">
+    <button class="btn primary" id="btnAddFiles">＋ <span data-i18n="addFiles">Добавить файлы</span></button>
+    <button class="btn" id="btnAddFolder">＋ <span data-i18n="addFolder">Папка (рекурсивно)</span></button>
+    <button class="btn icon" id="btnTheme" title="Тема">◐</button>
+    <button class="btn icon" id="btnLang" title="Language">RU</button>
+    <button class="btn icon" id="btnLog" title="Журнал сессии">≡</button>
+    <button class="btn icon" id="btnAppSettings" title="Настройки приложения">⚙</button>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- Сайдбар пресетов -->
+  <aside class="sidebar glass" id="sidebar">
+    <div class="side-head">
+      <strong data-i18n="presets">Пресеты</strong>
+      <button class="btn small" id="btnCollapseSide" title="Свернуть">‹</button>
+    </div>
+    <div class="tabs" id="presetTabs">
+      <button data-ptype="image" class="active">Изображения</button>
+      <button data-ptype="video">Видео</button>
+      <button data-ptype="audio">Аудио</button>
+    </div>
+    <div id="presetList" class="preset-list"></div>
+    <div class="side-foot">
+      <button class="btn primary w100" id="btnSavePreset">★ <span data-i18n="saveAsPreset">Сохранить как пресет</span></button>
+      <div class="row gap">
+        <button class="btn small" id="btnPresetImport">Импорт</button>
+        <button class="btn small" id="btnPresetExport">Экспорт</button>
+        <button class="btn small danger" id="btnPresetReset">Сброс</button>
+      </div>
+      <small class="hint">Клик — применить к выделению · перетащите пресет на очередь · правый клик — меню</small>
+    </div>
+  </aside>
+  <button class="btn icon expand-side hidden" id="btnExpandSide">›</button>
+
+  <!-- Центр: очередь -->
+  <section class="center">
+    <div class="toolbar glass">
+      <button class="btn primary" id="btnStart">▶ <span data-i18n="start">Запуск</span></button>
+      <button class="btn" id="btnPauseAll">⏸ <span data-i18n="pauseAll">Пауза всем</span></button>
+      <label class="fld inline">Потоки
+        <select id="selParallel"><option value="auto">Авто (ядра)</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select>
+      </label>
+      <label class="fld inline"><input type="checkbox" id="chkShutdown"> Выкл. ПК после завершения</label>
+      <span class="spacer"></span>
+      <span id="summary" class="mono summary"></span>
+      <button class="btn" id="btnOpenOut">📂 Папка вывода</button>
+      <button class="btn" id="btnClearDone">Очистить готовые</button>
+    </div>
+
+    <div id="queueWrap" class="queue-wrap glass">
+      <div id="queueSpacer"></div>
+      <div id="queueEmpty" class="empty">
+        <div class="empty-icon">◈</div>
+        <p>Перетащите файлы сюда или нажмите «Добавить файлы»</p>
+        <p class="hint">Изображения, видео и аудио можно смешивать — каждый файл конвертируется по правилам своего типа</p>
+      </div>
+    </div>
+
+    <!-- Панель настроек -->
+    <section class="settings glass">
+      <div class="tabs" id="settingsTabs">
+        <button data-stype="image">Изображение</button>
+        <button data-stype="video" class="active">Видео</button>
+        <button data-stype="audio">Аудио</button>
+        <button data-stype="general">Общие</button>
+        <span class="spacer"></span>
+        <span id="applyScope" class="hint">Применяется к выделенным файлам</span>
+        <button class="btn small" id="btnApplySelected">К выделенным</button>
+        <button class="btn small primary" id="btnApplyAll">Ко всей очереди</button>
+      </div>
+      <div id="settingsBody"></div>
+    </section>
+  </section>
+</main>
+
+<!-- Редактор обрезки -->
+<div id="trimModal" class="modal hidden"><div class="modal-card glass wide">
+  <div class="modal-head"><strong id="trimTitle">Обрезка</strong><button class="btn icon" data-close="trimModal">✕</button></div>
+  <video id="trimVideo" controls preload="metadata"></video>
+  <img id="trimWave" class="wave hidden" alt="waveform">
+  <canvas id="trimWaveCanvas" class="wave hidden" width="1100" height="140"></canvas>
+  <div class="timeline" id="trimTimeline">
+    <div class="tl-range" id="tlRange"></div>
+    <div class="tl-handle" id="tlStart"></div><div class="tl-handle" id="tlEnd"></div>
+    <div id="tlKeys"></div><div class="tl-play" id="tlPlay"></div>
+  </div>
+  <div class="row gap wrap">
+    <label class="fld">Начало <input id="trimStart" class="mono" value="00:00:00:000"></label>
+    <label class="fld">Конец <input id="trimEnd" class="mono" value="00:00:00:000"></label>
+    <label class="fld">Режим <select id="trimMode"><option value="keep">Оставить выбранный</option><option value="cut">Вырезать выбранный</option></select></label>
+    <label class="fld">Точность <select id="trimAccurate"><option value="1">Точно (перекодирование, до мс)</option><option value="0">Быстро (по ключевым кадрам, без перекодирования)</option></select></label>
+    <label class="fld"><input type="checkbox" id="trimExportEach"> Каждый сегмент — отдельный файл (_part1, _part2…)</label>
+  </div>
+  <div class="row gap">
+    <button class="btn small" id="btnAddSegment">+ Сегмент</button>
+    <span class="hint">←/→ — 1 кадр · Shift+←/→ — 1 с · колесо мыши на волне — зум (аудио)</span>
+  </div>
+  <ul id="segmentList" class="seg-list"></ul>
+  <div class="row gap end">
+    <button class="btn" id="btnTrimCancel">Отмена (вернуть исходный)</button>
+    <button class="btn primary" id="btnTrimApply">Применить обрезку</button>
+  </div>
+</div></div>
+
+<!-- Диалог пресета -->
+<div id="presetModal" class="modal hidden"><div class="modal-card glass">
+  <div class="modal-head"><strong id="presetDlgTitle">Новый пресет</strong><button class="btn icon" data-close="presetModal">✕</button></div>
+  <label class="fld">Имя <input id="pName"></label>
+  <label class="fld">Тип медиа <select id="pType"><option value="image">Изображение</option><option value="video">Видео</option><option value="audio">Аудио</option></select></label>
+  <label class="fld">Иконка <select id="pIcon"><option value="bookmark">🔖 Закладка</option><option value="youtube">▶ YouTube</option><option value="music">♪ Музыка</option><option value="image">▦ Изображение</option><option value="mail">✉ Почта</option><option value="car">🚗 Авто</option><option value="mic">🎙 Микрофон</option><option value="archive">🗄 Архив</option><option value="sticker">★ Стикер</option></select></label>
+  <label class="fld">Описание <textarea id="pDesc" rows="2"></textarea></label>
+  <div id="pBuiltinChoice" class="hidden">
+    <p class="hint">Это встроенный пресет:</p>
+    <label class="fld"><input type="radio" name="pEditMode" value="builtin" checked> Изменить встроенный</label>
+    <label class="fld"><input type="radio" name="pEditMode" value="copy"> Сохранить копию как новый</label>
+  </div>
+  <div class="row gap end"><button class="btn" data-close="presetModal">Отмена</button><button class="btn primary" id="btnPresetSave">Сохранить пресет</button></div>
+</div></div>
+
+<!-- Настройки приложения -->
+<div id="appSettingsModal" class="modal hidden"><div class="modal-card glass">
+  <div class="modal-head"><strong>Настройки приложения</strong><button class="btn icon" data-close="appSettingsModal">✕</button></div>
+  <label class="fld">Тема <select id="asTheme"><option value="dark">Тёмная</option><option value="light">Светлая</option></select></label>
+  <label class="fld">Язык <select id="asLang"><option value="ru">Русский</option><option value="en">English</option></select></label>
+  <label class="fld">Лимит потоков <select id="asParallel"><option value="auto">Авто (по ядрам CPU)</option><option>1</option><option>2</option><option>4</option><option>8</option></select></label>
+  <label class="fld">Папка вывода по умолчанию <span class="row gap"><input id="asOutDir"><button class="btn small" id="asOutBrowse">…</button></span></label>
+  <label class="fld"><input type="checkbox" id="asShutdown"> Выключать систему после пакетной обработки</label>
+  <label class="fld">Путь к FFmpeg (пусто — бандлированный) <input id="asFfmpeg" class="mono"></label>
+  <div class="row gap end"><button class="btn primary" id="btnAppSettingsSave">Сохранить</button></div>
+</div></div>
+
+<!-- Журнал -->
+<aside id="logDrawer" class="log-drawer glass hidden">
+  <div class="modal-head"><strong>Журнал сессии</strong><span><button class="btn small" id="btnLogExport">Экспорт</button> <button class="btn icon" id="btnLogClose">✕</button></span></div>
+  <pre id="logBody" class="mono"></pre>
+</aside>
+
+<div id="ctxMenu" class="ctx hidden"></div>
+<div id="toasts"></div>
+<script src="demo-adapter.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
