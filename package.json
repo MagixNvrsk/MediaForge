@@ -11,10 +11,10 @@
     "test": "node test/selfcheck.js",
     "test:batch100": "node test/batch100.js",
     "screenshot": "node scripts/screenshot.mjs",
-    "pack:dir": "electron-builder --dir",
-    "dist:win": "electron-builder --win nsis",
-    "dist:mac": "electron-builder --mac dmg zip",
-    "dist:linux": "electron-builder --linux AppImage deb"
+    "pack:dir": "electron-builder --dir --publish never",
+    "dist:win": "electron-builder --win nsis --publish never",
+    "dist:mac": "electron-builder --mac dmg zip --publish never",
+    "dist:linux": "electron-builder --linux AppImage deb --publish never"
   },
   "dependencies": {
     "@ffprobe-installer/ffprobe": "^2.1.2",
