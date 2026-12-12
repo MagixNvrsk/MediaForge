@@ -6,7 +6,7 @@ on:
       - security/dependency-updates
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   regenerate-and-validate:
@@ -14,6 +14,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -24,6 +26,17 @@ jobs:
       - name: Apply non-breaking security fixes
         run: npm audit fix --package-lock-only
         continue-on-error: true
+      - name: Commit regenerated lockfile
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git commit -m "chore: sync lockfile with secure dependencies"
+            git push
+          }
       - name: Install dependencies
         run: npm ci
       - name: Dependency audit
@@ -35,7 +48,7 @@ jobs:
         run: npm run test:batch100
       - name: Build Windows installer
         run: npm run dist:win
-      - name: Upload updated lockfile and audit
+      - name: Upload updated lockfile, audit and installer
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -43,5 +56,6 @@ jobs:
           path: |
             package-lock.json
             npm-audit-updated.json
-          if-no-files-found: error
+            release/*.exe
+          if-no-files-found: warn
           retention-days: 7
