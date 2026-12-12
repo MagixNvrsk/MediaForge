@@ -22,7 +22,7 @@
   },
   "devDependencies": {
     "electron": "^42.11.16",
-    "electron-builder": "26.0.13"
+    "electron-builder": "26.18.1"
   },
   "overrides": {
     "glob": "^14.0.6",
