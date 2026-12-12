@@ -44,8 +44,8 @@ async function getCapabilities(ffmpegBin){
   const encoders={video:[],audio:[],image:[]};
   // Не привязываемся к абсолютным позициям колонок: Windows и разные
   // сборки FFmpeg могут добавлять разное число пробелов перед флагами.
-  for(const line of encodersTxt.split(/\\r?\\n/)){
-    const parts=line.trim().split(/\\s+/);
+  for(const line of encodersTxt.split(/\r?\n/)){
+    const parts=line.trim().split(/\s+/);
     if(parts.length<2 || !/^[VASD.]{6}$/.test(parts[0])) continue;
     const flags=parts[0], name=parts[1];
     if(flags[0]==='A') encoders.audio.push({id:name,label:AUDIO_CODEC_LABELS[name]||name});
@@ -56,8 +56,8 @@ async function getCapabilities(ffmpegBin){
     }
   }
   const formats=[];
-  for(const line of formatsTxt.split(/\\r?\\n/)){
-    const parts=line.trim().split(/\\s+/);
+  for(const line of formatsTxt.split(/\r?\n/)){
+    const parts=line.trim().split(/\s+/);
     if(parts.length<2 || !/^[D.E]{2}$/.test(parts[0]) || !/[DE]/.test(parts[0])) continue;
     const flags=parts[0], name=parts[1];
     formats.push({id:name,canDemux:flags.includes('D'),canMux:flags.includes('E'),label:parts.slice(2).join(' ')});
