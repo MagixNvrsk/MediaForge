@@ -1,0 +1,44 @@
+name: Security dependency update validation
+
+on:
+  push:
+    branches:
+      - security/dependency-updates
+
+permissions:
+  contents: read
+
+jobs:
+  regenerate-and-validate:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Regenerate lockfile
+        run: npm install --package-lock-only --ignore-scripts
+      - name: Install dependencies
+        run: npm ci
+      - name: Dependency audit
+        run: npm audit --json > npm-audit-updated.json
+        continue-on-error: true
+      - name: Core self-check
+        run: npm test
+      - name: Batch processing (100 images)
+        run: npm run test:batch100
+      - name: Build Windows installer
+        run: npm run dist:win
+      - name: Upload updated lockfile and audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MediaForge-Security-Update-Preview
+          path: |
+            package-lock.json
+            npm-audit-updated.json
+          if-no-files-found: error
+          retention-days: 7
