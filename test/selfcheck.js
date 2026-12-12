@@ -49,6 +49,7 @@ function job(conv,input,type,settings,probe,trim){
 
   // ---------- Возможности FFmpeg (динамические списки) ----------
   const caps=await getCapabilities(FF);
+  console.log('FFmpeg capability diagnostics:',JSON.stringify({version:caps.version,outputs:caps.outputs,videoEncoders:caps.encoders?.video?.slice(0,12),audioEncoders:caps.encoders?.audio?.slice(0,12),imageEncoders:caps.encoders?.image?.slice(0,12),formatCount:caps.formats?.length},null,2));
   ok(caps.available,'ffmpeg доступен',caps.version);
   ok(caps.outputs.image.includes('webp')&&caps.outputs.video.includes('mp4')&&caps.outputs.audio.includes('mp3'),'динамические форматы из ffmpeg -formats/-encoders');
   ok(caps.encoders.video.some(e=>e.id==='libx264')&&caps.encoders.audio.some(e=>e.id==='libmp3lame'),'энкодеры libx264/libmp3lame найдены динамически');
