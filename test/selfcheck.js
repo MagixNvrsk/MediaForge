@@ -49,9 +49,6 @@ function job(conv,input,type,settings,probe,trim){
 
   // ---------- Возможности FFmpeg (динамические списки) ----------
   const caps=await getCapabilities(FF);
-  console.log('FFmpeg capability diagnostics:',JSON.stringify({version:caps.version,outputs:caps.outputs,videoEncoders:caps.encoders?.video?.slice(0,12),audioEncoders:caps.encoders?.audio?.slice(0,12),imageEncoders:caps.encoders?.image?.slice(0,12),formatCount:caps.formats?.length},null,2));
-  const {execFileSync:execCaps}=require('child_process');
-  for(const args of [['-hide_banner','-encoders'],['-hide_banner','-formats']]){try{const raw=execCaps(FF,args,{encoding:'utf8',maxBuffer:16*1024*1024});const lines=raw.split(/\r?\n/);console.log('RAW FFmpeg',args[1],JSON.stringify({length:raw.length,first:lines.slice(0,8),audio:lines.filter(x=>/audio|^\\s*A\\.{5}/i.test(x)).slice(0,12),formats:lines.filter(x=>/^\\s*[D ]+[E ]\\s+\\S+/.test(x)).slice(0,8)}));}catch(e){console.log('RAW FFmpeg error',args[1],String(e.message||e),String(e.stdout||'').slice(0,500));}}
   ok(caps.available,'ffmpeg доступен',caps.version);
   ok(caps.outputs.image.includes('webp')&&caps.outputs.video.includes('mp4')&&caps.outputs.audio.includes('mp3'),'динамические форматы из ffmpeg -formats/-encoders');
   ok(caps.encoders.video.some(e=>e.id==='libx264')&&caps.encoders.audio.some(e=>e.id==='libmp3lame'),'энкодеры libx264/libmp3lame найдены динамически');
