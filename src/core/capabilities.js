@@ -42,27 +42,25 @@ async function getCapabilities(ffmpegBin){
   try{ encodersTxt=await run(bin,['-hide_banner','-encoders']); }catch{}
   try{ formatsTxt=await run(bin,['-hide_banner','-formats']); }catch{}
   const encoders={video:[],audio:[],image:[]};
-  for(const line of encodersTxt.split('\n')){
-    const m=line.trimStart().match(/^([VASD.]{6})\s+(\S+)\s+(.*)$/);
-    if(!m||m[2]==='='||m[2].startsWith('---')) continue;
-    const flags=m[1], name=m[2];
-    if(flags[0]==='V') (FORMAT_CODECS.gif.video.includes(name)||/webp|mjpeg|png|tiff|bmp|gif/.test(name)?encoders.image:encoders.video).push({id:name,label:VIDEO_CODEC_LABELS[name]||name});
-    else if(flags[0]==='V') encoders.video.push({id:name,label:name});
+  // Не привязываемся к абсолютным позициям колонок: Windows и разные
+  // сборки FFmpeg могут добавлять разное число пробелов перед флагами.
+  for(const line of encodersTxt.split(/\\r?\\n/)){
+    const parts=line.trim().split(/\\s+/);
+    if(parts.length<2 || !/^[VASD.]{6}$/.test(parts[0])) continue;
+    const flags=parts[0], name=parts[1];
     if(flags[0]==='A') encoders.audio.push({id:name,label:AUDIO_CODEC_LABELS[name]||name});
-  }
-  // Видео-кодеки: из полного списка V-энкодеров (категория выше частично ушла в image) — пересобираем честно:
-  encoders.video=[]; encoders.image=[];
-  for(const line of encodersTxt.split('\n')){
-    const m=line.trimStart().match(/^([VASD.]{6})\s+(\S+)\s+/); if(!m||m[2]==='='||m[2].startsWith('---')) continue;
-    if(m[1][0]==='V'){
-      if(/^(mjpeg|png|libwebp|webp|tiff|bmp|gif|jpeg2000|libopenjpeg|apng|av1.*still)/i.test(m[2])||['mjpeg','png','tiff','bmp','gif'].includes(m[2])) encoders.image.push({id:m[2],label:VIDEO_CODEC_LABELS[m[2]]||m[2]});
-      else encoders.video.push({id:m[2],label:VIDEO_CODEC_LABELS[m[2]]||m[2]});
+    if(flags[0]==='V'){
+      if(/^(mjpeg|png|libwebp|webp|tiff|bmp|gif|jpeg2000|libopenjpeg|apng|av1.*still)/i.test(name))
+        encoders.image.push({id:name,label:VIDEO_CODEC_LABELS[name]||name});
+      else encoders.video.push({id:name,label:VIDEO_CODEC_LABELS[name]||name});
     }
   }
   const formats=[];
-  for(const line of formatsTxt.split('\n')){
-    const m=line.trimStart().match(/^([D ])([E ])\s+(\S+)\s+(.*)$/); if(!m) continue;
-    formats.push({id:m[3],canDemux:m[1]==='D',canMux:m[2]==='E',label:m[4]});
+  for(const line of formatsTxt.split(/\\r?\\n/)){
+    const parts=line.trim().split(/\\s+/);
+    if(parts.length<2 || !/^[DE]{1,2}$/.test(parts[0])) continue;
+    const flags=parts[0], name=parts[1];
+    formats.push({id:name,canDemux:flags.includes('D'),canMux:flags.includes('E'),label:parts.slice(2).join(' ')});
   }
   const has=(list,id)=>list.some(e=>e.id===id);
   // Выходные форматы по типам — пересечение желаемых с фактически доступными энкодерами
