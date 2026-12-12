@@ -43,7 +43,7 @@ async function getCapabilities(ffmpegBin){
   try{ formatsTxt=await run(bin,['-hide_banner','-formats']); }catch{}
   const encoders={video:[],audio:[],image:[]};
   for(const line of encodersTxt.split('\n')){
-    const m=line.match(/^\s?([VASD.]{6})\s+(\S+)\s+(.*)$/);
+    const m=line.trimStart().match(/^([VASD.]{6})\s+(\S+)\s+(.*)$/);
     if(!m||m[2]==='='||m[2].startsWith('---')) continue;
     const flags=m[1], name=m[2];
     if(flags[0]==='V') (FORMAT_CODECS.gif.video.includes(name)||/webp|mjpeg|png|tiff|bmp|gif/.test(name)?encoders.image:encoders.video).push({id:name,label:VIDEO_CODEC_LABELS[name]||name});
@@ -53,7 +53,7 @@ async function getCapabilities(ffmpegBin){
   // Видео-кодеки: из полного списка V-энкодеров (категория выше частично ушла в image) — пересобираем честно:
   encoders.video=[]; encoders.image=[];
   for(const line of encodersTxt.split('\n')){
-    const m=line.match(/^\s?([VASD.]{6})\s+(\S+)\s+/); if(!m||m[2]==='='||m[2].startsWith('---')) continue;
+    const m=line.trimStart().match(/^([VASD.]{6})\s+(\S+)\s+/); if(!m||m[2]==='='||m[2].startsWith('---')) continue;
     if(m[1][0]==='V'){
       if(/^(mjpeg|png|libwebp|webp|tiff|bmp|gif|jpeg2000|libopenjpeg|apng|av1.*still)/i.test(m[2])||['mjpeg','png','tiff','bmp','gif'].includes(m[2])) encoders.image.push({id:m[2],label:VIDEO_CODEC_LABELS[m[2]]||m[2]});
       else encoders.video.push({id:m[2],label:VIDEO_CODEC_LABELS[m[2]]||m[2]});
@@ -61,7 +61,7 @@ async function getCapabilities(ffmpegBin){
   }
   const formats=[];
   for(const line of formatsTxt.split('\n')){
-    const m=line.match(/^\s?([D ])([E ])\s+(\S+)\s+(.*)$/); if(!m) continue;
+    const m=line.trimStart().match(/^([D ])([E ])\s+(\S+)\s+(.*)$/); if(!m) continue;
     formats.push({id:m[3],canDemux:m[1]==='D',canMux:m[2]==='E',label:m[4]});
   }
   const has=(list,id)=>list.some(e=>e.id===id);
