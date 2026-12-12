@@ -58,7 +58,7 @@ async function getCapabilities(ffmpegBin){
   const formats=[];
   for(const line of formatsTxt.split(/\\r?\\n/)){
     const parts=line.trim().split(/\\s+/);
-    if(parts.length<2 || !/^[DE]{1,2}$/.test(parts[0])) continue;
+    if(parts.length<2 || !/^[D.E]{2}$/.test(parts[0]) || !/[DE]/.test(parts[0])) continue;
     const flags=parts[0], name=parts[1];
     formats.push({id:name,canDemux:flags.includes('D'),canMux:flags.includes('E'),label:parts.slice(2).join(' ')});
   }
