@@ -9,7 +9,7 @@ const {resolveFfmpeg}=require('./binaries');
 function run(bin,args,timeout=20000){
   return new Promise((resolve,reject)=>{
     execFile(bin,args,{timeout,maxBuffer:16*1024*1024},(err,stdout,stderr)=>{
-      if(err && !stdout) reject(err); else resolve(stdout||stderr||'');
+      if(err && !stdout && !stderr) reject(err); else resolve([stdout,stderr].filter(Boolean).join('\n'));
     });
   });
 }
