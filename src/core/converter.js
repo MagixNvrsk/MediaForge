@@ -81,11 +81,12 @@ class Converter extends EventEmitter{
   retry(id){ const j=this.get(id); if(!j) return; Object.assign(j,{status:'queued',progress:0,error:null,_cancelled:false,phase:''}); this.emit('job',j); this.pump(); }
   pause(id){ const j=this.get(id); if(!j) return; const run=this.active.get(id);
     if(run&&run.proc){ j._paused=true; j.status='paused';
-      if(process.platform==='win32'){ try{run.proc.kill('SIGKILL');}catch{} run._killedForPause=true; }
+      if(process.platform==='win32'){ j._pauseStopping=true; try{run.proc.kill('SIGKILL');}catch{} run._killedForPause=true; }
       else try{run.proc.kill('SIGSTOP');}catch{}
       this.emit('job',j); this.logLine('info','Задание поставлено на паузу',id); } }
   resume(id){ const j=this.get(id); if(!j) return; const run=this.active.get(id);
     if(run&&run.proc&&process.platform!=='win32'){ j._paused=false; j.status='processing'; try{run.proc.kill('SIGCONT');}catch{} this.emit('job',j); }
+    else if(process.platform==='win32'&&j._pauseStopping){ j._resumeRequested=true; }
     else if(j.status==='paused'){ j._paused=false; j.status='queued'; j.progress=0; this.emit('job',j); this.pump(); } }
   pauseAll(v){ this.globalPaused=!!v; if(!v) this.pump(); this.emit('jobs',this.jobs); }
 
@@ -172,11 +173,30 @@ class Converter extends EventEmitter{
               if(twoPass) job.phase=pass===1?'Проход 1/2':'Проход 2/2';
               res=await this.runFfmpeg(job,built.args,{duration,phase:job.phase,passInfo:twoPass?{pass,total:2}:null});
               if(job._cancelled) break;
+              if(job._paused&&process.platform==='win32'){
+                cleanupPasslog(passlog); try{fs.unlinkSync(partial);}catch{}
+                job._pauseStopping=false;
+                const resumeRequested=!!job._resumeRequested;
+                job._resumeRequested=false; job._paused=!resumeRequested;
+                job.status=resumeRequested?'queued':'paused';
+                if(resumeRequested) job.progress=0;
+                this.emit('job',job); this.pump(); return;
+              }
               if(built.isCopy&&res.code!==0){ // fallback: точная перекодировка
                 job.warnings.push('Быстрая обрезка не удалась для этого файла — выполнено точное перекодирование');
                 const jb={...job,trim:{...(job.trim||job.settings.trim),accurate:true},settings:{...job.settings,trim:{...(job.settings.trim||{}),accurate:true}}};
                 const b2=buildArgs({...jb,output:partial},{range:item.segment,out:partial,extraGainDb});
                 res=await this.runFfmpeg(job,b2.args,{duration});
+                if(job._cancelled) break;
+                if(job._paused&&process.platform==='win32'){
+                  cleanupPasslog(passlog); try{fs.unlinkSync(partial);}catch{}
+                  job._pauseStopping=false;
+                  const resumeRequested=!!job._resumeRequested;
+                  job._resumeRequested=false; job._paused=!resumeRequested;
+                  job.status=resumeRequested?'queued':'paused';
+                  if(resumeRequested) job.progress=0;
+                  this.emit('job',job); this.pump(); return;
+                }
               }
             }
             if(job._cancelled){ cleanupPasslog(passlog); try{fs.unlinkSync(partial);}catch{} job.status='cancelled'; this.emit('job',job); return; }

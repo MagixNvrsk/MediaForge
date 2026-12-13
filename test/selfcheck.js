@@ -22,6 +22,11 @@ async function waitDone(conv,timeout=180000){
   while(Date.now()-t0<timeout){ if(!conv.jobs.some(j=>['queued','processing'].includes(j.status))) return; await new Promise(r=>setTimeout(r,200)); }
   throw new Error('timeout ожидания очереди');
 }
+async function waitFor(predicate,timeout=15000){
+  const t0=Date.now();
+  while(Date.now()-t0<timeout){ if(predicate()) return; await new Promise(r=>setTimeout(r,50)); }
+  throw new Error('timeout ожидания условия');
+}
 function job(conv,input,type,settings,probe,trim){
   return conv.addJob({input,type,settings:{outputMode:'custom',outputDir:OUT,conflictMode:'suffix',...settings},probe,trim:trim||null});
 }
@@ -144,6 +149,17 @@ function job(conv,input,type,settings,probe,trim){
   await waitDone(conv6);
   const partials=fs.existsSync(OUT)?fs.readdirSync(OUT).filter(f=>f.includes('.partial')):[];
   ok(cJob.status==='cancelled'&&partials.length===0,'отмена: статус cancelled, .partial не осталось');
+
+  // Пауза и возобновление: на Windows FFmpeg завершается и задание безопасно ставится в очередь заново.
+  const pauseConv=new Converter({ffmpeg:FF,concurrency:1});
+  const pauseJob=job(pauseConv,longVid,'video',{...baseSettings('video'),outputFormat:'mp4',bitrateMode:'crf',crf:18,width:1920,height:1080},await probeFile(longVid));
+  await waitFor(()=>pauseConv.active.has(pauseJob.id));
+  pauseConv.pause(pauseJob.id);
+  if(process.platform==='win32') await waitFor(()=>!pauseJob._pauseStopping);
+  ok(pauseJob.status==='paused','пауза не переводит задание в ошибку');
+  pauseConv.resume(pauseJob.id);
+  await waitDone(pauseConv,180000);
+  ok(pauseJob.status==='done','возобновление после паузы завершает конвертацию');
 
   // Восстановление очереди
   const qfile=path.join(TMP,'queue.json');
