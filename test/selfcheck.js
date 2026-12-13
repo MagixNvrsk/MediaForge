@@ -161,6 +161,17 @@ function job(conv,input,type,settings,probe,trim){
   await waitDone(pauseConv,180000);
   ok(pauseJob.status==='done','возобновление после паузы завершает конвертацию');
 
+  // Глобальная пауза останавливает все активные задания и возобновляет их.
+  const globalPauseConv=new Converter({ffmpeg:FF,concurrency:1});
+  const globalPauseJob=job(globalPauseConv,longVid,'video',{...baseSettings('video'),outputFormat:'mp4',bitrateMode:'crf',crf:18,width:1920,height:1080},await probeFile(longVid));
+  await waitFor(()=>globalPauseConv.active.has(globalPauseJob.id));
+  globalPauseConv.pauseAll(true);
+  await waitFor(()=>globalPauseJob.status==='paused');
+  ok(globalPauseJob.status==='paused'&&globalPauseJob._pausedByGlobal,'«Пауза всем» останавливает активное задание');
+  globalPauseConv.pauseAll(false);
+  await waitDone(globalPauseConv,180000);
+  ok(globalPauseJob.status==='done'&&!globalPauseJob._pausedByGlobal,'«Продолжить всем» возобновляет задание');
+
   // Восстановление очереди
   const qfile=path.join(TMP,'queue.json');
   saveQueue(qfile,[{id:'q1',input:vid,type:'video',settings:{},status:'processing',probe:pVid}]);

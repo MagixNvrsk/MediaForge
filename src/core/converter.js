@@ -88,7 +88,30 @@ class Converter extends EventEmitter{
     if(run&&run.proc&&process.platform!=='win32'){ j._paused=false; j.status='processing'; try{run.proc.kill('SIGCONT');}catch{} this.emit('job',j); }
     else if(process.platform==='win32'&&j._pauseStopping){ j._resumeRequested=true; }
     else if(j.status==='paused'){ j._paused=false; j.status='queued'; j.progress=0; this.emit('job',j); this.pump(); } }
-  pauseAll(v){ this.globalPaused=!!v; if(!v) this.pump(); this.emit('jobs',this.jobs); }
+  pauseAll(v){
+    const paused=!!v;
+    if(paused===this.globalPaused) return;
+    this.globalPaused=paused;
+    if(paused){
+      // Останавливаем только активные задания; уже поставленные вручную на паузу не трогаем.
+      for(const job of this.jobs){
+        if(job.status==='processing'&&this.active.has(job.id)){
+          job._pausedByGlobal=true;
+          this.pause(job.id);
+        }
+      }
+    }else{
+      // Возобновляем только те задания, которые остановил именно глобальный переключатель.
+      for(const job of this.jobs){
+        if(job._pausedByGlobal){
+          job._pausedByGlobal=false;
+          this.resume(job.id);
+        }
+      }
+      this.pump();
+    }
+    this.emit('jobs',this.jobs);
+  }
 
   pump(){
     if(this.globalPaused) return;
