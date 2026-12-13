@@ -2,7 +2,7 @@
 
 ## 1. Назначение и приоритеты
 
-MediaForge — локальный пакетный конвертер изображений, видео и аудио для Windows, macOS и Linux. Стек: Node.js 20+, Electron 33, FFmpeg/ffprobe, HTML/CSS/Vanilla JS.
+MediaForge — локальный пакетный конвертер изображений, видео и аудио для Windows, macOS и Linux. Стек: Node.js 22+, Electron 42.x, FFmpeg/ffprobe, HTML/CSS/Vanilla JS. Версии Electron и npm-зависимостей фиксируются `package-lock.json`; CI использует Node.js 22.
 
 Приоритеты:
 1. Не повреждать и не изменять исходные медиафайлы.

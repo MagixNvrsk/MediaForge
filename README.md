@@ -16,7 +16,7 @@ node test/extras.js     # 4K/60 -> AV1 1080p30, GIF, водяной знак, EB
 node src/cli.js capabilities   # динамические списки кодеков/форматов бандлированного FFmpeg
 ```
 
-Требуется Node.js 20+. FFmpeg/ffprobe поставляются npm-пакетами `ffmpeg-static` и `@ffprobe-installer/ffprobe` (бинарники под платформу ставятся при `npm install`, в `.asar` не пакуются — `asarUnpack`), системный FFmpeg не нужен. Для локальной проверки без установки Electron можно задать `MEDIAFORGE_FFMPEG` / `MEDIAFORGE_FFPROBE`.
+Требуется Node.js 22+ (эта версия используется в CI и сборке). FFmpeg/ffprobe поставляются npm-пакетами `ffmpeg-static` и `@ffprobe-installer/ffprobe` (бинарники под платформу ставятся при `npm install`, в `.asar` не пакуются — `asarUnpack`), системный FFmpeg не нужен. Для локальной проверки без установки Electron можно задать `MEDIAFORGE_FFMPEG` / `MEDIAFORGE_FFPROBE`.
 
 ## Что умеет
 
