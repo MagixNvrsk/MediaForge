@@ -21,18 +21,51 @@
     "ffmpeg-static": "^5.2.0"
   },
   "devDependencies": {
-    "electron": "^33.2.0",
-    "electron-builder": "^25.1.8"
+    "electron": "^42.11.16",
+    "electron-builder": "26.18.1"
+  },
+  "overrides": {
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.8",
+    "rimraf": "^6.1.4",
+    "tar": "^8.0.2"
   },
   "build": {
     "appId": "app.mediaforge.desktop",
     "productName": "MediaForge",
-    "directories": { "output": "release" },
-    "files": ["src/**/*", "package.json"],
-    "asarUnpack": ["node_modules/ffmpeg-static/**/*", "node_modules/@ffprobe-installer/**/*"],
-    "win": { "target": "nsis", "artifactName": "${productName}-${version}-setup.${ext}" },
-    "mac": { "target": ["dmg", "zip"], "category": "public.app-category.video", "minimumSystemVersion": "12.0" },
-    "linux": { "target": ["AppImage", "deb"], "category": "AudioVideo" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "node_modules/ffmpeg-static/**/*",
+      "node_modules/@ffprobe-installer/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "artifactName": "${productName}-${version}-setup.${ext}"
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.video",
+      "minimumSystemVersion": "12.0"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "AudioVideo"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
   }
 }

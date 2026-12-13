@@ -1,0 +1,61 @@
+name: Security dependency update validation
+
+on:
+  push:
+    branches:
+      - security/dependency-updates
+
+permissions:
+  contents: write
+
+jobs:
+  regenerate-and-validate:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Regenerate lockfile
+        run: npm install --package-lock-only --ignore-scripts
+      - name: Apply non-breaking security fixes
+        run: npm audit fix --package-lock-only
+        continue-on-error: true
+      - name: Commit regenerated lockfile
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git commit -m "chore: sync lockfile with secure dependencies"
+            git push
+          }
+      - name: Install dependencies
+        run: npm ci
+      - name: Dependency audit
+        run: npm audit --json > npm-audit-updated.json
+        continue-on-error: true
+      - name: Core self-check
+        run: npm test
+      - name: Batch processing (100 images)
+        run: npm run test:batch100
+      - name: Build Windows installer
+        run: npm run dist:win
+      - name: Upload updated lockfile, audit and installer
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MediaForge-Security-Update-Preview
+          path: |
+            package-lock.json
+            npm-audit-updated.json
+            release/*.exe
+          if-no-files-found: warn
+          retention-days: 7
