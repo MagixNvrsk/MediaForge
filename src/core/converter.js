@@ -187,6 +187,16 @@ class Converter extends EventEmitter{
                 const jb={...job,trim:{...(job.trim||job.settings.trim),accurate:true},settings:{...job.settings,trim:{...(job.settings.trim||{}),accurate:true}}};
                 const b2=buildArgs({...jb,output:partial},{range:item.segment,out:partial,extraGainDb});
                 res=await this.runFfmpeg(job,b2.args,{duration});
+                if(job._cancelled) break;
+                if(job._paused&&process.platform==='win32'){
+                  cleanupPasslog(passlog); try{fs.unlinkSync(partial);}catch{}
+                  job._pauseStopping=false;
+                  const resumeRequested=!!job._resumeRequested;
+                  job._resumeRequested=false; job._paused=!resumeRequested;
+                  job.status=resumeRequested?'queued':'paused';
+                  if(resumeRequested) job.progress=0;
+                  this.emit('job',job); this.pump(); return;
+                }
               }
             }
             if(job._cancelled){ cleanupPasslog(passlog); try{fs.unlinkSync(partial);}catch{} job.status='cancelled'; this.emit('job',job); return; }
