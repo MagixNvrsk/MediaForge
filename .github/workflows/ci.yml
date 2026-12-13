@@ -56,6 +56,15 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Electron startup smoke test (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb
+          xvfb-run -a npm run smoke:electron
+      - name: Electron startup smoke test (Windows)
+        if: matrix.os == 'windows-latest'
+        run: npm run smoke:electron
       - name: Core self-check
         run: npm test
       - name: Batch processing (100 images)
