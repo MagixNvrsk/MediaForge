@@ -486,6 +486,7 @@ api.onIdle(async s=>{ renderSummary();
 
 /* ---------------- Инициализация ---------------- */
 (async function init(){
+  try{
   bindTimeline();
   try{ state.caps=await api.capabilities(); }catch{}
   const info=await api.info().catch(()=>({version:'demo'}));
@@ -500,5 +501,11 @@ api.onIdle(async s=>{ renderSummary();
   try{ const saved=await api.queueRestore(); if(saved&&saved.length){ await api.queueAdopt(saved); state.jobs=saved.map(j=>({...j,status:j.status==='done'?'done':'queued'})); renderQueue(); renderSummary(); toast(`Очередь восстановлена после перезапуска: ${saved.length} файлов`); } }catch{}
   if(api._demo){ // демо-данные для скриншотов/превью в браузере
     await addPaths(['/demo/отпуск-4k.mp4','/demo/фото-001.jpg','/demo/трек.flac','/demo/подкаст.wav']);
+  }
+  api.smokeReady();
+  }catch(error){
+    console.error('MediaForge renderer initialization failed:',error);
+    toast('Не удалось инициализировать интерфейс: '+(error&&error.message||error),'error');
+    if(api.smokeError) api.smokeError(error&&error.stack||error);
   }
 })();
