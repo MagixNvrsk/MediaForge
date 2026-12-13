@@ -14,7 +14,8 @@
     "pack:dir": "electron-builder --dir --publish never",
     "dist:win": "electron-builder --win nsis --publish never",
     "dist:mac": "electron-builder --mac dmg zip --publish never",
-    "dist:linux": "electron-builder --linux AppImage deb --publish never"
+    "dist:linux": "electron-builder --linux AppImage deb --publish never",
+    "smoke:electron": "node scripts/smoke-electron.js"
   },
   "dependencies": {
     "@ffprobe-installer/ffprobe": "^2.1.2",

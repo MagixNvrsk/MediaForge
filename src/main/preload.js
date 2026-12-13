@@ -2,6 +2,8 @@
 const {contextBridge,ipcRenderer}=require('electron');
 const invoke=(ch,...a)=>ipcRenderer.invoke(ch,...a);
 contextBridge.exposeInMainWorld('mediaforge',{
+  smokeReady:()=>ipcRenderer.send('smoke:ready'),
+  smokeError:message=>ipcRenderer.send('smoke:error',String(message||'Renderer initialization failed')),
   info:()=>invoke('app:info'), settings:()=>invoke('app:settings'), setSettings:p=>invoke('app:setSettings',p),
   dialogFiles:()=>invoke('dialog:files'), dialogFolder:()=>invoke('dialog:folder'), dialogOutputDir:()=>invoke('dialog:outputDir'),
   scan:paths=>invoke('fs:scan',paths), capabilities:()=>invoke('media:capabilities'), probe:f=>invoke('media:probe',f),
