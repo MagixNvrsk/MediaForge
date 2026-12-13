@@ -10,6 +10,21 @@ const {mediaTypeOf}=require('../core/util');
 const {resolveFfmpeg,resolveFfprobe}=require('../core/binaries');
 
 let win=null, converter=null, presets=null, appSettings=null, capsCache=null;
+const smokeMode=process.env.MEDIAFORGE_SMOKE_TEST==='1';
+if(smokeMode) app.setPath('userData',path.join(os.tmpdir(),'mediaforge-smoke-'+process.pid));
+let smokeTimer=null;
+ipcMain.on('smoke:ready',()=>{
+  if(!smokeMode)return;
+  if(smokeTimer)clearTimeout(smokeTimer);
+  console.log('[smoke] renderer initialized');
+  app.exit(0);
+});
+ipcMain.on('smoke:error',(_,message)=>{
+  if(!smokeMode)return;
+  if(smokeTimer)clearTimeout(smokeTimer);
+  console.error('[smoke] renderer initialization failed:',message);
+  app.exit(1);
+});
 const userDir=()=>app.getPath('userData');
 const queueFile=()=>path.join(userDir(),'queue.json');
 const presetsFile=()=>path.join(userDir(),'presets.json');
@@ -34,7 +49,10 @@ function createWindow(){
   win=new BrowserWindow({width:1360,height:860,minWidth:1024,minHeight:640,backgroundColor:'#0D0F14',
     title:'MediaForge',autoHideMenuBar:true,
     webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false}});
-  win.loadFile(path.join(__dirname,'..','renderer','index.html'));
+  win.loadFile(path.join(__dirname,'..','renderer','index.html')).catch(error=>{
+    console.error('Failed to load renderer:',error);
+    if(smokeMode) app.exit(1);
+  });
   win.on('closed',()=>{ win=null; });
 }
 app.whenReady().then(()=>{
@@ -46,7 +64,14 @@ app.whenReady().then(()=>{
   converter.on('log',e=>send('log:entry',e));
   converter.on('idle',()=>send('queue:idle',converter.summary()));
   createWindow();
+  if(smokeMode) smokeTimer=setTimeout(()=>{
+    console.error('[smoke] timed out waiting for renderer initialization');
+    app.exit(1);
+  },60000);
   app.on('activate',()=>{ if(BrowserWindow.getAllWindows().length===0) createWindow(); });
+}).catch(error=>{
+  console.error('Application startup failed:',error);
+  if(smokeMode) app.exit(1);
 });
 app.on('window-all-closed',()=>{ if(converter) saveQueue(queueFile(),converter.jobs); if(process.platform!=='darwin') app.quit(); });
 app.on('before-quit',()=>{ if(converter) saveQueue(queueFile(),converter.jobs); });
